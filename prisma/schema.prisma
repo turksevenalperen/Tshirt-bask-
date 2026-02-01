@@ -1,0 +1,99 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String?
+  name      String?
+  phone     String?
+  address   String?
+  city      String?
+  district  String?
+  role      UserRole  @default(USER)
+  createdAt DateTime  @default(now())
+  orders    Order[]
+  addresses Address[]
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title     String   // "Ev", "İş", vb.
+  name      String
+  phone     String
+  address   String
+  city      String
+  district  String
+  isDefault Boolean  @default(false)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([userId])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  price       Float
+  stock       Int      @default(0)
+  soldCount   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  orders      Order[]
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  orderNumber String      @unique @default(cuid())
+  
+  guestEmail    String?
+  guestName     String?
+  guestPhone    String?
+  guestAddress  String?
+  guestCity     String?
+  guestDistrict String?
+  
+  userId      String?
+  user        User?       @relation(fields: [userId], references: [id])
+  
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id])
+  
+  imageUrl    String
+  size        String
+  quantity    Int         @default(1)
+  price       Float       @default(0)
+  
+  status      OrderStatus @default(PENDING)
+  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  @@index([userId])
+  @@index([status])
+  @@index([productId])
+}
